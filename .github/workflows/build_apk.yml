@@ -24,9 +24,7 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Generate Android Platform & Configure Grass
-        run: |
-          flutter create --org com.grass --project-name grass --platforms=android .
+      run:
 
           python3 - << 'EOF'
           from pathlib import Path
