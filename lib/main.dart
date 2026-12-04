@@ -15,7 +15,7 @@ class GrassApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0A0F0D),
+        scaffoldBackgroundColor: const Color(0xFF050806),
         primarySwatch: Colors.green,
       ),
       home: const GrassLiquidPlayerPage(),
@@ -30,16 +30,39 @@ class GrassLiquidPlayerPage extends StatefulWidget {
   State<GrassLiquidPlayerPage> createState() => _GrassLiquidPlayerPageState();
 }
 
-class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
+class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage>
+    with SingleTickerProviderStateMixin {
   bool isPlaying = false;
   bool isShuffle = false;
   bool isRepeat = false;
+
+  late AnimationController _animController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
   void _showToast(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: Colors.greenAccent)),
-        backgroundColor: Colors.black87,
+        backgroundColor: Colors.black54,
         duration: const Duration(seconds: 1),
         behavior: SnackBarBehavior.floating,
       ),
@@ -51,126 +74,149 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
     return Scaffold(
       body: Stack(
         children: [
-          Positioned(
-            top: -100,
-            left: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.greenAccent.withOpacity(0.15),
-              ),
-            ),
+          // Latar belakang cahaya cair (Liquid Glass Orbs) yang bergerak/bernafas
+          AnimatedBuilder(
+            animation: _animController,
+            builder: (context, child) {
+              return Stack(
+                children: [
+                  Positioned(
+                    top: -80 + (_animController.value * 20),
+                    left: -40,
+                    child: Container(
+                      width: 320,
+                      height: 320,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.greenAccent.withOpacity(0.12),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -60 - (_animController.value * 20),
+                    right: -20,
+                    child: Container(
+                      width: 280,
+                      height: 280,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.teal.withOpacity(0.08),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-          Positioned(
-            bottom: -80,
-            right: -30,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.teal.withOpacity(0.1),
-              ),
-            ),
-          ),
+
+          // Lapisan Kandungan Utama Penuh Transparensi Kaca
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  // Header Menu & Tetapan
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
                         icon: const Icon(Icons.menu_rounded, color: Colors.white70),
-                        onPressed: () => _showToast('Menu dibuka'),
+                        onPressed: () => _showToast('Menu Kaca Dibuka'),
                       ),
                       const Text(
-                        'GRASS PLAYER',
+                        'GRASS LIQUID',
                         style: TextStyle(
                           fontSize: 14,
-                          letterSpacing: 2.5,
+                          letterSpacing: 3.0,
                           fontWeight: FontWeight.w600,
                           color: Colors.white70,
                         ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.settings_outlined, color: Colors.white70),
-                        onPressed: () => _showToast('Tetapan dibuka'),
+                        onPressed: () => _showToast('Tetapan Estetik Dibuka'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 35),
+
+                  // Kotak Seni Album Animasi (Penuh Kesan Kaca Cair)
                   Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(35),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                        child: Container(
-                          width: 280,
-                          height: 280,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(35),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.15),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.4),
-                                blurRadius: 30,
-                                spreadRadius: 5,
+                    child: ScaleTransition(
+                      scale: _scaleAnimation,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(40),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+                          child: Container(
+                            width: 280,
+                            height: 280,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.04),
+                              borderRadius: BorderRadius.circular(40),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.15),
+                                width: 1.5,
                               ),
-                            ],
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(24),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.greenAccent.withOpacity(0.1),
-                                  border: Border.all(
-                                    color: Colors.greenAccent.withOpacity(0.3),
-                                    width: 1,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 35,
+                                  spreadRadius: 5,
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(28),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.greenAccent.withOpacity(0.08),
+                                    border: Border.all(
+                                      color: Colors.greenAccent.withOpacity(0.3),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.music_note_rounded,
+                                    size: 75,
+                                    color: Colors.greenAccent,
                                   ),
                                 ),
-                                child: const Icon(
-                                  Icons.music_note_rounded,
-                                  size: 70,
-                                  color: Colors.greenAccent,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 45),
+                  const SizedBox(height: 40),
+
+                  // Maklumat Lagu
                   const Text(
-                    'Demo Track Name',
+                    'Ethereal Grass',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
+                      letterSpacing: 0.5,
                     ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Liquid Glass Edition',
+                    'Full Liquid Glass & Motion',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: Colors.greenAccent,
-                      letterSpacing: 1.1,
+                      letterSpacing: 1.2,
                     ),
                   ),
                   const Spacer(),
+
+                  // Baris Kemajuan Lagu (Slider Transparan)
                   Column(
                     children: [
                       SliderTheme(
@@ -179,7 +225,7 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                         ),
                         child: Slider(
-                          value: 0.3,
+                          value: 0.45,
                           min: 0,
                           max: 1,
                           activeColor: Colors.greenAccent,
@@ -192,7 +238,7 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('01:15', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                            Text('01:42', style: TextStyle(color: Colors.white54, fontSize: 12)),
                             Text('03:45', style: TextStyle(color: Colors.white54, fontSize: 12)),
                           ],
                         ),
@@ -200,17 +246,19 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                     ],
                   ),
                   const SizedBox(height: 20),
+
+                  // Panel Kawalan Pemutar Kaca Cair (Glass Control Dock)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(40),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.04),
+                          color: Colors.white.withOpacity(0.03),
                           borderRadius: BorderRadius.circular(40),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withOpacity(0.12),
                             width: 1,
                           ),
                         ),
@@ -226,17 +274,17 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                                 setState(() {
                                   isShuffle = !isShuffle;
                                 });
-                                _showToast(isShuffle ? 'Mod Rawak Diaktifkan' : 'Mod Rawak Dimatikan');
+                                _showToast(isShuffle ? 'Mod Rawak On' : 'Mod Rawak Off');
                               },
                             ),
                             IconButton(
                               icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 32),
-                              onPressed: () => _showToast('Lagu Sebelumnya'),
+                              onPressed: () => _showToast('Sebelumnya'),
                             ),
                             Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.greenAccent.withOpacity(0.2),
+                                color: Colors.greenAccent.withOpacity(0.15),
                                 border: Border.all(
                                   color: Colors.greenAccent.withOpacity(0.5),
                                   width: 1.5,
@@ -252,13 +300,13 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                                   setState(() {
                                     isPlaying = !isPlaying;
                                   });
-                                  _showToast(isPlaying ? 'Memutar Lagu...' : 'Dijeda');
+                                  _showToast(isPlaying ? 'Memutar...' : 'Dijeda');
                                 },
                               ),
                             ),
                             IconButton(
                               icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 32),
-                              onPressed: () => _showToast('Lagu Seterusnya'),
+                              onPressed: () => _showToast('Seterusnya'),
                             ),
                             IconButton(
                               icon: Icon(
@@ -269,7 +317,7 @@ class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
                                 setState(() {
                                   isRepeat = !isRepeat;
                                 });
-                                _showToast(isRepeat ? 'Mod Ulang Diaktifkan' : 'Mod Ulang Dimatikan');
+                                _showToast(isRepeat ? 'Ulang On' : 'Ulang Off');
                               },
                             ),
                           ],
