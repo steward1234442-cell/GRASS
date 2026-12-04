@@ -57,7 +57,7 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Comprehensive Plugin Patch
+      - name: Force Namespace Patch for Plugins
         run: |
           python3 - << 'EOF'
           import os
@@ -67,25 +67,21 @@ jobs:
           if os.path.exists(pub_cache):
               for root, dirs, files in os.walk(pub_cache):
                   for file in files:
-                      if file == "build.gradle" or file == "build.gradle.kts":
+                      if file == "build.gradle":
                           p = Path(root) / file
                           try:
                               c = p.read_text(encoding="utf-8")
-                              modified = False
-                              
                               if "android {" in c and "namespace" not in c:
+                                  # Suntik namespace tepat selepas android {
                                   c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
-                                  modified = True
-                              
-                              if modified:
                                   p.write_text(c, encoding="utf-8")
-                                  print(f"Patched successfully: {p}")
+                                  print(f"Successfully forced namespace in: {p}")
                           except Exception as e:
                               pass
           EOF
 
       - name: Build Release APK (arm64-v8a)
-        run: flutter build apk --release --split-per-abi -v
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload Grass APK
         uses: actions/upload-artifact@v4
