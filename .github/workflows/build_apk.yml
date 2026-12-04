@@ -29,7 +29,7 @@ jobs:
           rm -rf android
           flutter create . --platforms=android --org com.example
 
-      - name: Configure Android Manifest, Gradle & JVM Compatibility
+      - name: Configure Android Manifest, Gradle & JVM Target
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -56,22 +56,19 @@ jobs:
           root_gradle = Path("android/build.gradle.kts")
           if root_gradle.exists():
               rt_txt = root_gradle.read_text(encoding="utf-8")
-              compat_code = """
+              kotlin_jvm_fix = """
               subprojects {
                   afterEvaluate {
-                      val extension = project.extensions.findByName("android")
-                      if (extension != null) {
-                          try {
-                              val compileOptions = extension.javaClass.getMethod("getCompileOptions").invoke(extension)
-                              compileOptions.javaClass.getMethod("setSourceCompatibility", JavaVersion::class.java).invoke(compileOptions, JavaVersion.VERSION_17)
-                              compileOptions.javaClass.getMethod("setTargetCompatibility", JavaVersion::class.java).invoke(compileOptions, JavaVersion.VERSION_17)
-                          } catch (e: Exception) {}
+                      tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile::class.java).configureEach {
+                          compilerOptions {
+                              jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+                          }
                       }
                   }
               }
               """
-              if "subprojects" not in rt_txt:
-                  root_gradle.write_text(rt_txt + compat_code, encoding="utf-8")
+              if "KotlinCompile" not in rt_txt:
+                  root_gradle.write_text(rt_txt + kotlin_jvm_fix, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
