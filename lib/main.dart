@@ -23,8 +23,28 @@ class GrassApp extends StatelessWidget {
   }
 }
 
-class GrassLiquidPlayerPage extends StatelessWidget {
+class GrassLiquidPlayerPage extends StatefulWidget {
   const GrassLiquidPlayerPage({super.key});
+
+  @override
+  State<GrassLiquidPlayerPage> createState() => _GrassLiquidPlayerPageState();
+}
+
+class _GrassLiquidPlayerPageState extends State<GrassLiquidPlayerPage> {
+  bool isPlaying = false;
+  bool isShuffle = false;
+  bool isRepeat = false;
+
+  void _showToast(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(color: Colors.greenAccent)),
+        backgroundColor: Colors.black87,
+        duration: const Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +86,7 @@ class GrassLiquidPlayerPage extends StatelessWidget {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.menu_rounded, color: Colors.white70),
-                        onPressed: () {},
+                        onPressed: () => _showToast('Menu dibuka'),
                       ),
                       const Text(
                         'GRASS PLAYER',
@@ -79,7 +99,7 @@ class GrassLiquidPlayerPage extends StatelessWidget {
                       ),
                       IconButton(
                         icon: const Icon(Icons.settings_outlined, color: Colors.white70),
-                        onPressed: () {},
+                        onPressed: () => _showToast('Tetapan dibuka'),
                       ),
                     ],
                   ),
@@ -198,12 +218,20 @@ class GrassLiquidPlayerPage extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.shuffle_rounded, color: Colors.white70),
-                              onPressed: () {},
+                              icon: Icon(
+                                Icons.shuffle_rounded,
+                                color: isShuffle ? Colors.greenAccent : Colors.white70,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  isShuffle = !isShuffle;
+                                });
+                                _showToast(isShuffle ? 'Mod Rawak Diaktifkan' : 'Mod Rawak Dimatikan');
+                              },
                             ),
                             IconButton(
                               icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 32),
-                              onPressed: () {},
+                              onPressed: () => _showToast('Lagu Sebelumnya'),
                             ),
                             Container(
                               decoration: BoxDecoration(
@@ -216,18 +244,33 @@ class GrassLiquidPlayerPage extends StatelessWidget {
                               ),
                               child: IconButton(
                                 iconSize: 42,
-                                icon: const Icon(Icons.play_arrow_rounded),
+                                icon: Icon(
+                                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                ),
                                 color: Colors.greenAccent,
-                                onPressed: () {},
+                                onPressed: () {
+                                  setState(() {
+                                    isPlaying = !isPlaying;
+                                  });
+                                  _showToast(isPlaying ? 'Memutar Lagu...' : 'Dijeda');
+                                },
                               ),
                             ),
                             IconButton(
                               icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 32),
-                              onPressed: () {},
+                              onPressed: () => _showToast('Lagu Seterusnya'),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.repeat_rounded, color: Colors.white70),
-                              onPressed: () {},
+                              icon: Icon(
+                                Icons.repeat_rounded,
+                                color: isRepeat ? Colors.greenAccent : Colors.white70,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  isRepeat = !isRepeat;
+                                });
+                                _showToast(isRepeat ? 'Mod Ulang Diaktifkan' : 'Mod Ulang Dimatikan');
+                              },
                             ),
                           ],
                         ),
