@@ -29,7 +29,7 @@ jobs:
           rm -rf android
           flutter create . --platforms=android --org com.example
 
-      - name: Configure Android Manifest, Gradle & Dependencies Namespace
+      - name: Configure Android Manifest, Gradle & JVM Compatibility
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -52,6 +52,26 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
+
+          root_gradle = Path("android/build.gradle.kts")
+          if root_gradle.exists():
+              rt_txt = root_gradle.read_text(encoding="utf-8")
+              compat_code = """
+              subprojects {
+                  afterEvaluate {
+                      val extension = project.extensions.findByName("android")
+                      if (extension != null) {
+                          try {
+                              val compileOptions = extension.javaClass.getMethod("getCompileOptions").invoke(extension)
+                              compileOptions.javaClass.getMethod("setSourceCompatibility", JavaVersion::class.java).invoke(compileOptions, JavaVersion.VERSION_17)
+                              compileOptions.javaClass.getMethod("setTargetCompatibility", JavaVersion::class.java).invoke(compileOptions, JavaVersion.VERSION_17)
+                          } catch (e: Exception) {}
+                      }
+                  }
+              }
+              """
+              if "subprojects" not in rt_txt:
+                  root_gradle.write_text(rt_txt + compat_code, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
@@ -72,10 +92,8 @@ jobs:
                               bg_path = Path(root) / file
                               content = bg_path.read_text(encoding="utf-8")
                               if "namespace" not in content:
-                                  # Tambah namespace ke dalam android block
                                   content = content.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
                                   bg_path.write_text(content, encoding="utf-8")
-                                  print(f"Fixed namespace in {bg_path}")
           EOF
 
       - name: Build Release APK (arm64-v8a)
