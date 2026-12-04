@@ -73,7 +73,6 @@ jobs:
                               c = p.read_text(encoding="utf-8")
                               modified = False
                               
-                              # Tambah namespace jika belum ada dan ada blok android
                               if "android {" in c and "namespace" not in c:
                                   c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
                                   modified = True
@@ -86,7 +85,7 @@ jobs:
           EOF
 
       - name: Build Release APK (arm64-v8a)
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --info
 
       - name: Upload Grass APK
         uses: actions/upload-artifact@v4
