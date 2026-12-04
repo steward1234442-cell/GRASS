@@ -52,10 +52,52 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
+
+          # Tambah tetapan JVM Toolchain pada level root build.gradle.kts
+          root_gradle = Path("android/build.gradle.kts")
+          if root_gradle.exists():
+              rt_txt = root_gradle.read_text(encoding="utf-8")
+              toolchain_fix = """
+              subprojects {
+                  afterEvaluate {
+                      extensions.findByName("android")?.let { android ->
+                          try {
+                              android.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java).invoke(android, org.gradle.api.Action {
+                                  it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                                  it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                              })
+                          } catch (e: Exception) {}
+                      }
+                  }
+              }
+              """
+              if "subprojects" not in rt_txt:
+                  root_gradle.write_text(rt_txt + toolchain_fix, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Force Namespace Patch for Plugins
+        run: |
+          python3 - << 'EOF'
+          import os
+          from pathlib import Path
+
+          pub_cache = os.path.expanduser("~/.pub-cache/hosted/pub.dev")
+          if os.path.exists(pub_cache):
+              for root, dirs, files in os.walk(pub_cache):
+                  for file in files:
+                      if file == "build.gradle":
+                          p = Path(root) / file
+                          try:
+                              c = p.read_text(encoding="utf-8")
+                              if "android {" in c and "namespace" not in c:
+                                  c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                                  p.write_text(c, encoding="utf-8")
+                          except Exception as e:
+                              pass
+          EOF
 
       - name: Build Release APK (arm64-v8a)
         run: flutter build apk --release --split-per-abi
