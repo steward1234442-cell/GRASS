@@ -24,11 +24,10 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Clean Old Android Configs
+      - name: Recreate Modern Android Files
         run: |
-          rm -f android/app/build.gradle
-          rm -rf android/app/src/main/java/io
-          rm -rf android/app/src/main/java/com/example/grass/MainActivity.java
+          rm -rf android
+          flutter create . --platforms=android --org com.example
 
       - name: Configure Android Manifest & Gradle
         run: |
