@@ -29,7 +29,7 @@ jobs:
           rm -rf android
           flutter create . --platforms=android --org com.example
 
-      - name: Configure Android Manifest, Gradle & JVM Target
+      - name: Configure Android Manifest & Gradle
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -52,29 +52,12 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
-
-          root_gradle = Path("android/build.gradle.kts")
-          if root_gradle.exists():
-              rt_txt = root_gradle.read_text(encoding="utf-8")
-              kotlin_jvm_fix = """
-              subprojects {
-                  afterEvaluate {
-                      tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile::class.java).configureEach {
-                          compilerOptions {
-                              jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-                          }
-                      }
-                  }
-              }
-              """
-              if "KotlinCompile" not in rt_txt:
-                  root_gradle.write_text(rt_txt + kotlin_jvm_fix, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Fix Third-Party Plugin Namespace
+      - name: Fix Third-Party Plugin Compatibility
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -88,9 +71,28 @@ jobs:
                           if file == "build.gradle":
                               bg_path = Path(root) / file
                               content = bg_path.read_text(encoding="utf-8")
+                              
+                              # 1. Tambah namespace jika tiada
                               if "namespace" not in content:
                                   content = content.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
-                                  bg_path.write_text(content, encoding="utf-8")
+                              
+                              # 2. Tambah tetapan Java 17 compatibility jika tiada
+                              if "compileOptions" not in content:
+                                  java_17_block = """
+          dependencies { }
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          """
+                                  content = content.replace("android {", java_17_block, 1)
+                                  
+                              bg_path.write_text(content, encoding="utf-8")
+                              print(f"Successfully patched {bg_path}")
           EOF
 
       - name: Build Release APK (arm64-v8a)
