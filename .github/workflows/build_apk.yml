@@ -28,17 +28,10 @@ jobs:
         run: |
           python3 - << 'EOF'
           from pathlib import Path
-          import re
 
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           if manifest_path.exists():
               manifest = manifest_path.read_text(encoding="utf-8")
-              if 'xmlns:tools=' not in manifest:
-                  manifest = manifest.replace(
-                      '<manifest xmlns:android="http://schemas.android.com/apk/res/android"',
-                      '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"',
-                      1,
-                  )
               perms = """    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
                   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
                   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -47,15 +40,12 @@ jobs:
               """
               if "READ_MEDIA_AUDIO" not in manifest and "<application" in manifest:
                   manifest = manifest.replace("<application", perms + "<application", 1)
-
               manifest_path.write_text(manifest, encoding="utf-8")
 
           gradle_path = Path("android/app/build.gradle.kts")
           if gradle_path.exists():
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
-              txt = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 36", txt)
-              txt = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", txt)
               gradle_path.write_text(txt, encoding="utf-8")
           EOF
 
