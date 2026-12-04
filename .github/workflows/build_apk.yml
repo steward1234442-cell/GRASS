@@ -29,7 +29,7 @@ jobs:
           rm -rf android
           flutter create . --platforms=android --org com.example
 
-      - name: Configure Android Manifest & Gradle
+      - name: Configure Android Manifest, Gradle & Dependencies Namespace
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -56,6 +56,27 @@ jobs:
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Fix Third-Party Plugin Namespace
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          import os
+
+          pub_cache = os.path.expanduser("~/.pub-cache/hosted/pub.dev")
+          if os.path.exists(pub_cache):
+              for root, dirs, files in os.walk(pub_cache):
+                  if "on_audio_query_android" in root:
+                      for file in files:
+                          if file == "build.gradle":
+                              bg_path = Path(root) / file
+                              content = bg_path.read_text(encoding="utf-8")
+                              if "namespace" not in content:
+                                  # Tambah namespace ke dalam android block
+                                  content = content.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                                  bg_path.write_text(content, encoding="utf-8")
+                                  print(f"Fixed namespace in {bg_path}")
+          EOF
 
       - name: Build Release APK (arm64-v8a)
         run: flutter build apk --release --split-per-abi
