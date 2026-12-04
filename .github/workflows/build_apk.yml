@@ -24,6 +24,10 @@ jobs:
         with:
           channel: 'stable'
 
+      - name: Clean Old Gradle Files
+        run: |
+          rm -f android/app/build.gradle
+
       - name: Configure Android Manifest & Gradle
         run: |
           python3 - << 'EOF'
