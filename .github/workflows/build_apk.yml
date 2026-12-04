@@ -52,37 +52,12 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
-
-          root_gradle = Path("android/build.gradle.kts")
-          if root_gradle.exists():
-              rt_txt = root_gradle.read_text(encoding="utf-8")
-              jvm_fix = """
-              subprojects {
-                  afterEvaluate {
-                      extensions.findByName("android")?.let { android ->
-                          try {
-                              android.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java).invoke(android, org.gradle.api.Action {
-                                  it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                                  it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                              })
-                          } catch (e: Exception) {}
-                      }
-                      tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile::class.java).configureEach {
-                          compilerOptions {
-                              jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-                          }
-                      }
-                  }
-              }
-              """
-              if "subprojects" not in rt_txt:
-                  root_gradle.write_text(rt_txt + jvm_fix, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Patch Third-Party Plugin
+      - name: Patch Third-Party Plugin Compatibility & Namespace
         run: |
           python3 - << 'EOF'
           import os
@@ -96,10 +71,29 @@ jobs:
                           if file == "build.gradle":
                               p = Path(root) / file
                               c = p.read_text(encoding="utf-8")
+                              
+                              # 1. Suntik namespace jika tiada
                               if "namespace" not in c:
                                   c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                              
+                              # 2. Suntik Java 17 & Kotlin JVM Target jika tiada
+                              if "compileOptions" not in c:
+                                  patch = """android {
+          @@
+          dependencies { }
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }"""
+                                  # Kaedah penggantian selamat
+                                  c = c.replace("android {", "android {\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = '17'\n    }", 1)
+                                  
                               p.write_text(c, encoding="utf-8")
-                              print("Patched:", p)
+                              print("Successfully patched plugin at:", p)
           EOF
 
       - name: Build Release APK (arm64-v8a)
