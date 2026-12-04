@@ -57,7 +57,7 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Patch Third-Party Plugin Compatibility & Namespace
+      - name: Comprehensive Plugin Patch
         run: |
           python3 - << 'EOF'
           import os
@@ -66,34 +66,23 @@ jobs:
           pub_cache = os.path.expanduser("~/.pub-cache/hosted/pub.dev")
           if os.path.exists(pub_cache):
               for root, dirs, files in os.walk(pub_cache):
-                  if "on_audio_query_android" in root:
-                      for file in files:
-                          if file == "build.gradle":
-                              p = Path(root) / file
+                  for file in files:
+                      if file == "build.gradle" or file == "build.gradle.kts":
+                          p = Path(root) / file
+                          try:
                               c = p.read_text(encoding="utf-8")
+                              modified = False
                               
-                              # 1. Suntik namespace jika tiada
-                              if "namespace" not in c:
+                              # Tambah namespace jika belum ada dan ada blok android
+                              if "android {" in c and "namespace" not in c:
                                   c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                                  modified = True
                               
-                              # 2. Suntik Java 17 & Kotlin JVM Target jika tiada
-                              if "compileOptions" not in c:
-                                  patch = """android {
-          @@
-          dependencies { }
-          android {
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = '17'
-              }"""
-                                  # Kaedah penggantian selamat
-                                  c = c.replace("android {", "android {\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = '17'\n    }", 1)
-                                  
-                              p.write_text(c, encoding="utf-8")
-                              print("Successfully patched plugin at:", p)
+                              if modified:
+                                  p.write_text(c, encoding="utf-8")
+                                  print(f"Patched successfully: {p}")
+                          except Exception as e:
+                              pass
           EOF
 
       - name: Build Release APK (arm64-v8a)
