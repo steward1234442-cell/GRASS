@@ -50,17 +50,13 @@ jobs:
 
               manifest_path.write_text(manifest, encoding="utf-8")
 
-          for gradle_name in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
-              gp = Path(gradle_name)
-              if gp.exists():
-                  txt = gp.read_text(encoding="utf-8")
-                  txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
-                  txt = txt.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
-                  txt = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 36", txt)
-                  txt = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 36", txt)
-                  txt = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", txt)
-                  txt = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 36", txt)
-                  gp.write_text(txt, encoding="utf-8")
+          gradle_path = Path("android/app/build.gradle.kts")
+          if gradle_path.exists():
+              txt = gradle_path.read_text(encoding="utf-8")
+              txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+              txt = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 36", txt)
+              txt = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", txt)
+              gradle_path.write_text(txt, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
