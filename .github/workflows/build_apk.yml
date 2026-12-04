@@ -54,40 +54,10 @@ jobs:
               gradle_path.write_text(txt, encoding="utf-8")
           EOF
 
-      - name: Inject JVM 17 Kotlin Options into Root Gradle
-        run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          root_gradle = Path("android/build.gradle.kts")
-          if root_gradle.exists():
-              content = root_gradle.read_text(encoding="utf-8")
-              jvm_config = """
-              allprojects {
-                  afterEvaluate {
-                      val project = this
-                      if (project.hasProperty("android")) {
-                          val androidExt = project.extensions.findByName("android")
-                          if (androidExt != null) {
-                              try {
-                                  val compileOptionsMethod = androidExt.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java)
-                                  compileOptionsMethod.invoke(androidExt, org.gradle.api.Action<Any> {
-                                      it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                                      it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                                  })
-                              } catch (e: Exception) {}
-                          }
-                      }
-                  }
-              }
-              """
-              if "allprojects" not in content:
-                  root_gradle.write_text(content + jvm_config, encoding="utf-8")
-          EOF
-
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Force Namespace Patch for Plugins
+      - name: Force Namespace & Java 17 Patch for Plugins
         run: |
           python3 - << 'EOF'
           import os
@@ -101,9 +71,24 @@ jobs:
                           p = Path(root) / file
                           try:
                               c = p.read_text(encoding="utf-8")
+                              modified = False
+                              
                               if "android {" in c and "namespace" not in c:
                                   c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                                  modified = True
+                              
+                              if "android {" in c and "compileOptions" not in c:
+                                  java_patch = """android {
+      compileOptions {
+          sourceCompatibility JavaVersion.VERSION_17
+          targetCompatibility JavaVersion.VERSION_17
+      }"""
+                                  c = c.replace("android {", java_patch, 1)
+                                  modified = True
+
+                              if modified:
                                   p.write_text(c, encoding="utf-8")
+                                  print(f"Successfully patched plugin: {p}")
                           except Exception as e:
                               pass
           EOF
