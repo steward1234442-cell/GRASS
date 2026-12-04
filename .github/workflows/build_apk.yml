@@ -52,6 +52,31 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
+
+          root_gradle = Path("android/build.gradle.kts")
+          if root_gradle.exists():
+              rt_txt = root_gradle.read_text(encoding="utf-8")
+              jvm_fix = """
+              subprojects {
+                  afterEvaluate {
+                      extensions.findByName("android")?.let { android ->
+                          try {
+                              android.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java).invoke(android, org.gradle.api.Action {
+                                  it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                                  it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                              })
+                          } catch (e: Exception) {}
+                      }
+                      tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile::class.java).configureEach {
+                          compilerOptions {
+                              jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+                          }
+                      }
+                  }
+              }
+              """
+              if "subprojects" not in rt_txt:
+                  root_gradle.write_text(rt_txt + jvm_fix, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
