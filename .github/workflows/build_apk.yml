@@ -57,11 +57,11 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Fix Third-Party Plugin Compatibility
+      - name: Patch Third-Party Plugin
         run: |
           python3 - << 'EOF'
-          from pathlib import Path
           import os
+          from pathlib import Path
 
           pub_cache = os.path.expanduser("~/.pub-cache/hosted/pub.dev")
           if os.path.exists(pub_cache):
@@ -69,29 +69,16 @@ jobs:
                   if "on_audio_query_android" in root:
                       for file in files:
                           if file == "build.gradle":
-                              bg_path = Path(root) / file
-                              content = bg_path.read_text(encoding="utf-8")
-                              
-                              if "namespace" not in content:
-                                  content = content.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
-                              
-                              if "compileOptions" not in content:
-                                  patch = """android {
-        compileOptions {
-            sourceCompatibility JavaVersion.VERSION_17
-            targetCompatibility JavaVersion.VERSION_17
-        }
-        kotlinOptions {
-            jvmTarget = '17'
-        }"""
-                                  content = content.replace("android {", patch, 1)
-                                  
-                              bg_path.write_text(content, encoding="utf-8")
-                              print(f"Successfully patched {bg_path}")
+                              p = Path(root) / file
+                              c = p.read_text(encoding="utf-8")
+                              if "namespace" not in c:
+                                  c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
+                              p.write_text(c, encoding="utf-8")
+                              print("Patched:", p)
           EOF
 
       - name: Build Release APK (arm64-v8a)
-        run: flutter build apk --release --split-per-abi --info
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload Grass APK
         uses: actions/upload-artifact@v4
