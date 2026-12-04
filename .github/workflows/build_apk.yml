@@ -52,27 +52,36 @@ jobs:
               txt = gradle_path.read_text(encoding="utf-8")
               txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_path.write_text(txt, encoding="utf-8")
+          EOF
 
-          # Tambah tetapan JVM Toolchain pada level root build.gradle.kts
+      - name: Inject JVM 17 Kotlin Options into Root Gradle
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
           root_gradle = Path("android/build.gradle.kts")
           if root_gradle.exists():
-              rt_txt = root_gradle.read_text(encoding="utf-8")
-              toolchain_fix = """
-              subprojects {
+              content = root_gradle.read_text(encoding="utf-8")
+              jvm_config = """
+              allprojects {
                   afterEvaluate {
-                      extensions.findByName("android")?.let { android ->
-                          try {
-                              android.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java).invoke(android, org.gradle.api.Action {
-                                  it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                                  it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
-                              })
-                          } catch (e: Exception) {}
+                      val project = this
+                      if (project.hasProperty("android")) {
+                          val androidExt = project.extensions.findByName("android")
+                          if (androidExt != null) {
+                              try {
+                                  val compileOptionsMethod = androidExt.javaClass.getMethod("compileOptions", org.gradle.api.Action::class.java)
+                                  compileOptionsMethod.invoke(androidExt, org.gradle.api.Action<Any> {
+                                      it.javaClass.getMethod("sourceCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                                      it.javaClass.getMethod("targetCompatibility", JavaVersion::class.java).invoke(it, JavaVersion.VERSION_17)
+                                  })
+                              } catch (e: Exception) {}
+                          }
                       }
                   }
               }
               """
-              if "subprojects" not in rt_txt:
-                  root_gradle.write_text(rt_txt + toolchain_fix, encoding="utf-8")
+              if "allprojects" not in content:
+                  root_gradle.write_text(content + jvm_config, encoding="utf-8")
           EOF
 
       - name: Install Dependencies
