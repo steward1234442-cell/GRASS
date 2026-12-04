@@ -72,31 +72,26 @@ jobs:
                               bg_path = Path(root) / file
                               content = bg_path.read_text(encoding="utf-8")
                               
-                              # 1. Tambah namespace jika tiada
                               if "namespace" not in content:
                                   content = content.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
                               
-                              # 2. Tambah tetapan Java 17 compatibility jika tiada
                               if "compileOptions" not in content:
-                                  java_17_block = """
-          dependencies { }
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = '17'
-              }
-          """
-                                  content = content.replace("android {", java_17_block, 1)
+                                  patch = """android {
+        compileOptions {
+            sourceCompatibility JavaVersion.VERSION_17
+            targetCompatibility JavaVersion.VERSION_17
+        }
+        kotlinOptions {
+            jvmTarget = '17'
+        }"""
+                                  content = content.replace("android {", patch, 1)
                                   
                               bg_path.write_text(content, encoding="utf-8")
                               print(f"Successfully patched {bg_path}")
           EOF
 
       - name: Build Release APK (arm64-v8a)
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --info
 
       - name: Upload Grass APK
         uses: actions/upload-artifact@v4
