@@ -57,29 +57,6 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Force Namespace Patch for Plugins
-        run: |
-          python3 - << 'EOF'
-          import os
-          from pathlib import Path
-
-          pub_cache = os.path.expanduser("~/.pub-cache/hosted/pub.dev")
-          if os.path.exists(pub_cache):
-              for root, dirs, files in os.walk(pub_cache):
-                  for file in files:
-                      if file == "build.gradle":
-                          p = Path(root) / file
-                          try:
-                              c = p.read_text(encoding="utf-8")
-                              if "android {" in c and "namespace" not in c:
-                                  # Suntik namespace tepat selepas android {
-                                  c = c.replace("android {", "android {\n    namespace 'com.lucasjosino.audionpc'")
-                                  p.write_text(c, encoding="utf-8")
-                                  print(f"Successfully forced namespace in: {p}")
-                          except Exception as e:
-                              pass
-          EOF
-
       - name: Build Release APK (arm64-v8a)
         run: flutter build apk --release --split-per-abi
 
