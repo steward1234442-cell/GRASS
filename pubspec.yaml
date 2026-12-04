@@ -1,22 +1,7 @@
-name: grass
-description: "Sebuah aplikasi pemutar musik estetik minimalis."
-publish_to: 'none'
-version: 1.0.0+1
-
-environment:
-  sdk: '>=3.0.0 <4.0.0'
-
 dependencies:
   flutter:
     sdk: flutter
   just_audio: ^0.9.36
   audio_service: ^0.18.12
+  on_audio_query: ^2.9.0
   cupertino_icons: ^1.0.6
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
-
-flutter:
-  uses-material-design: true
