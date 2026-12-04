@@ -24,14 +24,17 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Clean Old Gradle Files
+      - name: Remove Old V1 Embedding Files
         run: |
           rm -f android/app/build.gradle
+          rm -rf android/app/src/main/java/io/flutter/app/FlutterApplication.java
+          rm -rf android/app/src/main/java/com/example/grass/MainActivity.java
 
       - name: Configure Android Manifest & Gradle
         run: |
           python3 - << 'EOF'
           from pathlib import Path
+          import re
 
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           if manifest_path.exists():
