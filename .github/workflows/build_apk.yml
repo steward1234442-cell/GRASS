@@ -82,16 +82,15 @@ jobs:
 
                             if modified:
                                 p.write_text(c, encoding="utf-8")
-                                print(f"Successfully deep-patched: {p}")
                         except Exception as e:
                             pass
           EOF
 
-      - name: Build Release APK (arm64-v8a)
-        run: flutter build apk --release --split-per-abi
+      - name: Build Release APK
+        run: flutter build apk --release
 
       - name: Upload Grass APK
         uses: actions/upload-artifact@v4
         with:
-          name: Grass-v1.0.0-arm64-apk
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          name: Grass-v1.0.0-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
